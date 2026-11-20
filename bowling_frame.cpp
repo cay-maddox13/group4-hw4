@@ -18,11 +18,7 @@ Bowling_Frame::Bowling_Frame(int fnum)
 
 }
 
-Bowling_Frame::~Bowling_Frame()
-{
-	free(next_frame_);
-	free(prev_frame_);
-}
+Bowling_Frame::~Bowling_Frame() = default;
 
 Bowling_Frame* Bowling_Frame::next_frame() { return next_frame_; }
 void Bowling_Frame::next_frame( Bowling_Frame * new_frame ) { next_frame_ = new_frame; }
