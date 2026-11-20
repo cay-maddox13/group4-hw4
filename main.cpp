@@ -1,77 +1,74 @@
 #include <iostream>
+#include <sstream>
 #include "bowling_frame.h"
-#include <random>
 
 using namespace std;
 
-std::random_device dev_main;
-std::mt19937 rng_main(dev_main());
-
-int current_game_total(Bowling_Frame * first_frame)
+int current_game_total(Bowling_Frame* first_frame)
 {
-	Bowling_Frame * temp = first_frame;
-	int game_total = 0;
-	int temp_total = 0;
-	while(temp)
-	{
-		game_total += temp->frame_score();
-		temp = temp->next_frame();
-	}
-	return game_total;	
+    int game_total = 0;
+
+    for (Bowling_Frame* frame = first_frame; frame; frame = frame->next_frame())
+    {
+        game_total += frame->frame_score();
+    }
+
+    return game_total;
 }
 
-int main()
+int main(int argc, char* argv[])
 {
-	//make frames
-	Bowling_Frame * f1 = new Bowling_Frame(1);
-	Bowling_Frame * f2 = new Bowling_Frame(2);
-	Bowling_Frame * f3 = new Bowling_Frame(3);
+    // Expect one argument after the program name.
+    if (argc != 2)
+    {
+        cerr << "Usage: " << argv[0] << " <number of players>\n";
+        return 1;
+    }
 
-	//link frames together
-	f1->next_frame(f2);
+    // Read a positive whole number and reject extra characters like "2abc".
+    istringstream input(argv[1]);
+    int player_count;
+    char extra;
 
-	f2->next_frame(f3);
-	f2->prev_frame(f1);
+    if (!(input >> player_count) || (input >> extra) || player_count < 1)
+    {
+        cerr << "Error: Enter a positive whole number of players.\n";
+        return 1;
+    }
 
-	f3->prev_frame(f2);	
+    // Each slot stores the first frame of one player's list.
+    Bowling_Frame** players = new Bowling_Frame*[player_count];
 
-	//set frame scores	
-	f1->update_scores();
-	f1->update_scores();
-	cout << "Frame 1 Total: " << current_game_total(f1) << endl;
+    for (int player = 0; player < player_count; ++player)
+    {
+        players[player] = new Bowling_Frame(1);
+        Bowling_Frame* previous = players[player];
 
-	f1->update_scores();
-	f1->update_scores();
-	cout << "Frame 1 and 2 Total: " << current_game_total(f1) << endl;
+        // Link frames 2 through 10 in both directions.
+        for (int number = 2; number <= 10; ++number)
+        {
+            Bowling_Frame* frame = new Bowling_Frame(number);
+            previous->next_frame(frame);
+            frame->prev_frame(previous);
+            previous = frame;
+        }
+    }
 
+    // Replace this message with the scoring and scoreboard code.
+    cout << "Created 10 frames for each of " << player_count << " player(s).\n";
 
-	f1->update_scores();
-	f1->update_scores();
-	cout << "Frame 1,2,and 3 Total: " << current_game_total(f1) << endl;
+    // Save the next pointer before deleting each frame.
+    for (int player = 0; player < player_count; ++player)
+    {
+        Bowling_Frame* frame = players[player];
+        while (frame)
+        {
+            Bowling_Frame* next = frame->next_frame();
+            delete frame;
+            frame = next;
+        }
+    }
 
-	//print values
-	cout << "Frame " << f1->frame_num() << ": " << endl
-		 << " Score 1: " << f1->score1() << endl
-		 << " Score 2: " << f1->score2() << endl;
-
-	cout << "Frame " << f2->frame_num() << ": " << endl
-	     << " Score 1: " << f2->score1() << endl
-		 << " Score 2: " << f2->score2() << endl;
-
-	cout << "Frame " << f3->frame_num() << ": " << endl
-	     << " Score 1: " << f3->score1() << endl
-		 << " Score 2: " << f3->score2() << endl;
-
-	//iterate through linked list and print values
-	Bowling_Frame * traverse = f1;
-	
-	while(traverse)
-	{
-		cout << "Frame " << traverse->frame_num() << ": " << endl
-		 	 << " Score 1: " << traverse->score1() << endl
-		 	 << " Score 2: " << traverse->score2() << endl;
-
-		traverse = traverse->next_frame();
-	}
-
+    delete[] players;
+    return 0;
 }
