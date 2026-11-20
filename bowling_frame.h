@@ -9,8 +9,10 @@ class Bowling_Frame
 		int score2_;
 		bool strike_;
 		bool spare_;
-		bool roll_one_;
-		bool roll_two_;
+		bool roll_one_ = false;
+		bool roll_two_ = false;
+		bool roll_three_ = false;
+		int score3_ = 0;
 
 		int total_score_;
 		int frame_num_;
@@ -40,6 +42,9 @@ class Bowling_Frame
 		void spare(bool value);
 		int frame_num();
 		int frame_score();
+
+		int score3() const { return score3_; }
+
 		void update_scores();
 };
 
