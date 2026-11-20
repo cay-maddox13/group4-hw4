@@ -54,8 +54,34 @@ int main(int argc, char* argv[])
         }
     }
 
-    // Replace this message with the scoring and scoreboard code.
-    cout << "Created 10 frames for each of " << player_count << " player(s).\n";
+   for (int player = 0; player < player_count; ++player)
+{
+    // A game uses at most 21 rolls. Extra calls leave a finished game intact.
+    for (int roll = 0; roll < 21; ++roll)
+    {
+        players[player]->update_scores();
+    }
+
+    cout << "\nPlayer " << player + 1 << "\n";
+
+    for (Bowling_Frame* frame = players[player]; frame; frame = frame->next_frame())
+    {
+        cout << "Frame " << frame->frame_num() << ":\n"
+             << " Score 1: " << frame->score1() << "\n"
+             << " Score 2: " << frame->score2() << "\n";
+
+        // Show the third roll only when frame 10 earned it.
+        if (frame->frame_num() == 10 && (frame->strike() || frame->spare()))
+        {
+            cout << " Score 3: " << frame->score3() << "\n";
+        }
+
+        cout << " Frame score: " << frame->frame_score() << "\n";
+    }
+
+    cout << "Total Game Score for player " << player + 1 << ": "
+         << current_game_total(players[player]) << "\n";
+}
 
     // Save the next pointer before deleting each frame.
     for (int player = 0; player < player_count; ++player)
