@@ -48,28 +48,63 @@ int Bowling_Frame::frame_score()
 	return frame_score_; 
 }
 
+static int roll_pins(int pins_left)
+{
+    std::uniform_int_distribution<int> distribution(0, pins_left);
+    return distribution(rng);
+}
+
 void Bowling_Frame::update_scores()
 {
-	std::uniform_int_distribution<std::mt19937::result_type> dist10(0, 10);
+    const bool last_frame = (frame_num_ == 10);
 
-	if (!roll_one_)
-	{
-		score1_ = dist10(rng);
-		roll_one_ = true;
+    if (!roll_one_)
+    {
+        score1_ = roll_pins(10);
+        roll_one_ = true;
+        strike_ = (score1_ == 10);
+    }
+    else if (!roll_two_ && (!strike_ || last_frame))
+    {
+        // A strike resets the pins before the second roll in frame 10.
+        score2_ = roll_pins(strike_ ? 10 : 10 - score1_);
+        roll_two_ = true;
+        spare_ = !strike_ && (score1_ + score2_ == 10);
+    }
+    else if (last_frame && !roll_three_ && (strike_ || spare_))
+    {
+        // A spare or a second-roll strike gives the third roll a fresh rack.
+        int pins_left = (spare_ || score2_ == 10) ? 10 : 10 - score2_;
+        score3_ = roll_pins(pins_left);
+        roll_three_ = true;
+    }
+    else if (next_frame_)
+    {
+        // This frame is done rolling. Take the next roll in a later frame.
+        next_frame_->update_scores();
+    }
 
-		if(score1_ == 10) strike_ = true; 
-	}
-	else if ( !strike_ && !roll_two_ ) 	
-	{
-		std::uniform_int_distribution<std::mt19937::result_type> distX(0,10 - score1_);
-		score2_ = distX(rng); 
-		roll_two_ = true;
+    // Recalculate on the way back through the list as bonus rolls arrive.
+    frame_score_ = score1_ + score2_ + score3_;
 
-		if ((score1_ + score2_) == 10) spare_ = true;
-	}
-	else if (next_frame_) 	next_frame_->update_scores();
+    if (next_frame_ && (strike_ || spare_))
+    {
+        // A spare uses the next roll. A strike uses the next two rolls.
+        frame_score_ += next_frame_->score1_;
 
-	frame_score_ = score1_ + score2_;
+        if (strike_)
+        {
+            if (next_frame_->strike_ && next_frame_->next_frame_)
+            {
+                // A strike before frame 10 has no second roll.
+                frame_score_ += next_frame_->next_frame_->score1_;
+            }
+            else
+            {
+                frame_score_ += next_frame_->score2_;
+            }
+        }
+    }
 }
 
 
